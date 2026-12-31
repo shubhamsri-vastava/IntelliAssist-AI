@@ -116,7 +116,9 @@ def search_chunks(query, top_k=3, document_ids=None, max_distance=None):
         query_options["where"] = {"document_id": {"$in": document_ids}}
 
     collection = _get_collection()
-    total_records = collection.count(**query_options)
+    # Chroma's count() does not accept the same `where` filter as query().
+    # Count the collection to cap n_results, then let query apply document scope.
+    total_records = collection.count()
     if total_records == 0:
         return {
             "documents": [[]],

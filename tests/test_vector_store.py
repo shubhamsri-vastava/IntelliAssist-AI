@@ -34,7 +34,7 @@ class VectorStoreTests(unittest.TestCase):
         }
         with patch("src.vector_store.generate_embeddings", return_value=np.array([[0.1] * 384])):
             results = vector_store.search_chunks("question", document_ids=["current"], max_distance=0.65)
-        collection.count.assert_called_once_with(where={"document_id": {"$in": ["current"]}})
+        collection.count.assert_called_once_with()
         self.assertEqual(results["ids"], [["near"]])
         self.assertEqual(results["documents"], [["matched passage"]])
 

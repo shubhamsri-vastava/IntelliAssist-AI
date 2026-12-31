@@ -60,6 +60,10 @@ Add current screenshots of Overview, Documents, AI Assistant, AI Summarisation, 
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [DEPLOYMENT.md](DEPLOYMENT.md), and [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md).
 
+### Public demo
+
+The Streamlit Community Cloud demo is available at [intelliassist-ai-c6xpue7x4hmzslynvnbl37.streamlit.app](https://intelliassist-ai-c6xpue7x4hmzslynvnbl37.streamlit.app/). Add `GOOGLE_API_KEY` in the app's **Manage app → Settings → Secrets** panel before using Gemini-powered chat, summarisation, or document insights. Do not add the key to GitHub or this repository. Community Cloud's local filesystem is ephemeral, so uploaded documents, local ChromaDB records, and session conversations should be treated as temporary demo data.
+
 ## Known limitations
 
 - There is no user authentication or authorization. The app is not safe as a multi-user private document service.
@@ -67,7 +71,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md), [DEPLOYMENT.md](DEPLOYMENT.md), and [DEM
 - Scanned PDFs need OCR, which is not included. DOCX paragraphs and table cells are extracted; headers, footers, images, and layout are not preserved.
 - RAG and summary/analysis generation depend on Gemini access, account quotas, and model availability. The cosine-distance threshold is a tunable heuristic, not an accuracy guarantee.
 - Long-document sentiment and intent results summarize a bounded sample of up to six excerpts and can miss positions between samples.
-- The app currently has no external database, background job queue, or deployment-specific persistent storage configuration.
+- The Community Cloud demo has no external database, background job queue, or durable storage configuration. ChromaDB data can disappear when the app restarts or is rebuilt.
 
 ## Future scope
 
