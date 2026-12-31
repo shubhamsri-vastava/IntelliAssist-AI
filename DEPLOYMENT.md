@@ -22,7 +22,7 @@ The repository includes `.streamlit/config.toml` and `requirements.txt`, which C
 
 4. Save the setting and allow the app to restart. Never put the key in chat, source code, `.env` committed to GitHub, or `.streamlit/secrets.toml` committed to GitHub.
 
-Community Cloud installs the dependencies from `requirements.txt`. The app was verified to start with Python 3.13, and PDF, TXT, and DOCX sample uploads were extracted into three chunks. ChromaDB reported storing those chunks. Hosted semantic search returned a `TypeError` during this smoke test, and Gemini-powered insights could not complete because the private API key has not been configured. Re-test search, AI Assistant, source citations, summarisation, insights, conversation history, and exports after adding the key; the key is required for Gemini features, but not for local semantic retrieval.
+Community Cloud installs the dependencies from `requirements.txt`. The app was verified to start with Python 3.13, and PDF, TXT, and DOCX sample uploads were extracted into three chunks. ChromaDB reported storing those chunks. A hosted search smoke test exposed a Chroma `count(where=...)` `TypeError`; this was fixed and deployed in commit `b201e0d`. After that fix, a direct query completed but returned no passage for an exact phrase from the synthetic TXT, so hosted retrieval quality still needs follow-up. Gemini-powered insights could not complete because the private API key has not been configured. Re-test search, AI Assistant, source citations, summarisation, insights, conversation history, and exports after adding the key; the key is required for Gemini features, but not for local semantic retrieval.
 
 ### Storage, limits, and redeployment
 
