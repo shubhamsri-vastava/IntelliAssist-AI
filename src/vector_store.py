@@ -102,7 +102,7 @@ def search_chunks(query, top_k=3, document_ids=None, max_distance=None):
 
     if max_distance is None:
         try:
-            max_distance = float(os.getenv("RAG_MAX_COSINE_DISTANCE", "0.65"))
+            max_distance = float(os.getenv("RAG_MAX_COSINE_DISTANCE", "0.75"))
         except ValueError as error:
             raise ValueError("RAG_MAX_COSINE_DISTANCE must be a number between 0 and 2.") from error
     if not isinstance(max_distance, (int, float)) or not 0 <= max_distance <= 2:

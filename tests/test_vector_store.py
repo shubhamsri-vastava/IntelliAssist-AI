@@ -1,4 +1,5 @@
 import unittest
+import os
 from unittest.mock import patch
 
 import numpy as np
@@ -37,6 +38,23 @@ class VectorStoreTests(unittest.TestCase):
         collection.count.assert_called_once_with()
         self.assertEqual(results["ids"], [["near"]])
         self.assertEqual(results["documents"], [["matched passage"]])
+
+    @patch("src.vector_store.generate_embeddings", return_value=np.array([[0.1] * 384]))
+    @patch("src.vector_store._get_collection")
+    def test_default_cutoff_keeps_relevant_passage_at_point_seventy(self, get_collection, _embeddings):
+        collection = get_collection.return_value
+        collection.count.return_value = 1
+        collection.query.return_value = {
+            "ids": [["near"]],
+            "documents": [["exact phrase from the synthetic passage"]],
+            "metadatas": [[{"document_id": "current"}]],
+            "distances": [[0.70]],
+        }
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("RAG_MAX_COSINE_DISTANCE", None)
+            results = vector_store.search_chunks("exact phrase", document_ids=["current"])
+        self.assertEqual(results["ids"], [["near"]])
+        self.assertEqual(results["distances"], [[0.70]])
 
     def test_empty_document_filter_returns_no_results(self):
         self.assertEqual(vector_store.search_chunks("question", document_ids=[])["documents"], [[]])
