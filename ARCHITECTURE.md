@@ -30,7 +30,7 @@ flowchart TD
 
 ## Retrieval-Augmented Generation
 
-`search_chunks()` embeds a query, filters Chroma records to the active conversation's document IDs, and applies a cosine-distance threshold (`RAG_MAX_COSINE_DISTANCE`, default `0.75`; lower is closer). The default was raised after synthetic cloud testing showed relevant phrase queries at distances of 0.68–0.72 were being discarded by the old 0.65 cutoff. RAG passes matching passages and their source metadata to Gemini. If no passage meets the cutoff, it returns an insufficient-evidence response without calling Gemini. Source labels in the answer are checked against the retrieved passage labels, and the UI displays those retrieved passages in the citation cards.
+`search_chunks()` embeds a query, filters Chroma records to the active conversation's document IDs, and applies a cosine-distance threshold (`RAG_MAX_COSINE_DISTANCE`, default `0.75`; lower is closer). A passage is also retained when the normalized query appears literally in the returned passage, so an exact phrase is not lost just because its embedding distance exceeds the cutoff. Unrelated passages still have to pass the cosine threshold. RAG passes matching passages and their source metadata to Gemini. If no passage meets either condition, it returns an insufficient-evidence response without calling Gemini. Source labels in the answer are checked against the retrieved passage labels, and the UI displays those retrieved passages in the citation cards.
 
 The cutoff is a practical filter, not a calibrated relevance score. Tune it against a representative set of queries before making quality claims.
 

@@ -56,6 +56,28 @@ class VectorStoreTests(unittest.TestCase):
         self.assertEqual(results["ids"], [["near"]])
         self.assertEqual(results["distances"], [[0.70]])
 
+    @patch("src.vector_store.generate_embeddings", return_value=np.array([[0.1] * 384]))
+    @patch("src.vector_store._get_collection")
+    def test_exact_phrase_survives_cutoff_but_unrelated_passage_does_not(self, get_collection, _embeddings):
+        collection = get_collection.return_value
+        collection.count.return_value = 2
+        collection.query.return_value = {
+            "ids": [["exact", "unrelated"]],
+            "documents": [[
+                "A campus library expanded its digital research collections.",
+                "A different passage about unrelated events.",
+            ]],
+            "metadatas": [[{"document_id": "current"}, {"document_id": "current"}]],
+            "distances": [[0.91, 0.80]],
+        }
+        results = vector_store.search_chunks(
+            "campus library expanded its digital research collections",
+            document_ids=["current"],
+            max_distance=0.75,
+        )
+        self.assertEqual(results["ids"], [["exact"]])
+        self.assertEqual(results["distances"], [[0.91]])
+
     def test_empty_document_filter_returns_no_results(self):
         self.assertEqual(vector_store.search_chunks("question", document_ids=[])["documents"], [[]])
 

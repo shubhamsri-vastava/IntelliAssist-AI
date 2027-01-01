@@ -135,7 +135,20 @@ def search_chunks(query, top_k=3, document_ids=None, max_distance=None):
     )
 
     distances = results.get("distances", [[]])[0]
-    keep = [i for i, distance in enumerate(distances) if distance is not None and distance <= max_distance]
+    documents = results.get("documents", [[]])[0]
+    normalized_query = " ".join(query.casefold().split())
+    keep = [
+        i
+        for i, distance in enumerate(distances)
+        if distance is not None
+        and (
+            distance <= max_distance
+            or (
+                i < len(documents)
+                and normalized_query in " ".join(documents[i].casefold().split())
+            )
+        )
+    ]
     for key in ("ids", "documents", "metadatas", "distances", "embeddings"):
         rows = results.get(key)
         if rows and rows[0] is not None:
