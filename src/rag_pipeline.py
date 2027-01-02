@@ -200,6 +200,16 @@ Provide a clear and helpful answer.
     )
     answer = re.sub(r"\s+([,.;])", r"\1", answer)
 
+    # Retrieved passages are not citations when the model has abstained. Do not
+    # label irrelevant retrieval context as sources used for an unsupported answer.
+    if re.search(
+        r"\b(?:could not find|couldn't find|cannot find|can't find|unable to find)"
+        r"\b.{0,120}\b(?:answer|information|detail|evidence|fact)\b",
+        answer,
+        flags=re.IGNORECASE | re.DOTALL,
+    ):
+        sources = []
+
     # Step 6: Return answer and citations
     return {
         "answer": answer,

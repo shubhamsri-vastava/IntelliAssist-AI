@@ -28,6 +28,23 @@ class RagPipelineTests(unittest.TestCase):
         self.assertEqual(result["sources"][0]["file_name"], "notes.txt")
         search.assert_called_once_with("What is stated?", top_k=4, document_ids=["doc"])
 
+    @patch("src.rag_pipeline.search_chunks")
+    @patch("src.rag_pipeline.get_llm")
+    def test_abstention_does_not_show_irrelevant_source_cards(self, get_llm, search):
+        search.return_value = {
+            "documents": [["An unrelated retrieved passage."]],
+            "metadatas": [[{"file_name": "notes.txt", "page_number": 1}]],
+            "distances": [[0.6]],
+        }
+        get_llm.return_value = FakeLLM(
+            "I could not find any information about that in the document."
+        )
+
+        result = rag_pipeline.generate_answer("What was served?", document_ids=["doc"])
+
+        self.assertIn("could not find", result["answer"])
+        self.assertEqual(result["sources"], [])
+
     @patch("src.rag_pipeline.search_chunks", return_value={"documents": [[]]})
     @patch("src.rag_pipeline.get_llm")
     def test_no_evidence_skips_generation(self, get_llm, _search):
