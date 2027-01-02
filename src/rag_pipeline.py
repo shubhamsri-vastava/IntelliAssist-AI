@@ -1,6 +1,7 @@
 
 import os
 import re
+import json
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -8,7 +9,9 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from src.vector_store import search_chunks
 from src.llm_utils import extract_text
 from src.query_retrieval import classify_question, retrieve_structure, retrieve_keywords
-from src.estimated_ranking import is_difficulty_ranking, render_ranking, RANKING_FORMAT
+from src.estimated_ranking import (
+    is_difficulty_ranking, render_ranking, build_catalog, RANKING_FORMAT,
+)
 
 
 # -----------------------------------------
@@ -223,7 +226,14 @@ Provide a clear and helpful answer.
         prompt += "\nSome headings were omitted due to the context limit. Do not claim complete coverage."
     ranking = is_difficulty_ranking(question, question_type)
     if ranking:
-        prompt += "\n" + RANKING_FORMAT
+        catalog = build_catalog(sources, question)
+        if len(catalog) < 2 or results.get("truncated"):
+            return {
+                "answer": "I could not verify a complete set of chapter headings to rank. "
+                          "Please provide the relevant syllabus pages or narrow the document selection.",
+                "sources": [],
+            }
+        prompt += "\n" + RANKING_FORMAT + "\nRANKING CATALOG:\n" + json.dumps(catalog, ensure_ascii=False)
 
     # Step 5: Generate answer using Gemini
     response = get_llm().invoke(prompt)
@@ -232,7 +242,7 @@ Provide a clear and helpful answer.
     if not answer:
         raise ValueError("Gemini returned an empty text response.")
     if ranking:
-        return render_ranking(answer, sources)
+        return render_ranking(answer, sources, catalog)
 
     # Source labels are only valid when they point at a passage included above.
     valid_source_numbers = {source["source_number"] for source in sources}

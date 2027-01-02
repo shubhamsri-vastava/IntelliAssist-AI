@@ -5,7 +5,7 @@ import pymupdf
 
 from src.chunking import create_chunks
 from src.document_loader import extract_text
-from src.estimated_ranking import render_ranking
+from src.estimated_ranking import build_catalog, render_ranking
 from src.query_retrieval import classify_question, retrieve_keywords, retrieve_structure
 from src import rag_pipeline, vector_store
 
@@ -76,35 +76,55 @@ def ranking_sources():
 
 def valid_ranking():
     return {"mode": "estimate", "items": [
-        {"label": "Unit I", "title": "Measurement", "source": 1,
+        {"id": 1,
          "reason": "Basic conversions require fewer steps."},
-        {"label": "Unit II", "title": "Fields", "source": 2,
+        {"id": 2,
          "reason": "Vector equations require more mathematical work."}]}
 
 
 def test_estimate_is_labelled_and_cited():
-    result = render_ranking(json.dumps(valid_ranking()), ranking_sources())
+    sources = ranking_sources()
+    result = render_ranking(json.dumps(valid_ranking()), sources, build_catalog(sources))
     assert "AI-generated estimate" in result["answer"]
     assert "[Source 1]" in result["answer"] and "[Source 2]" in result["answer"]
     assert [s["page_number"] for s in result["sources"]] == [1, 2]
 
 
+def test_titles_are_taken_from_source_not_model_transcription():
+    data = valid_ranking()
+    data["items"][0]["title"] = "Invented subject"
+    sources = ranking_sources()
+    result = render_ranking(json.dumps(data), sources, build_catalog(sources))
+    assert "**Unit I: Measurement**" in result["answer"]
+    assert "**Unit II: Fields**" in result["answer"]
+
+
+def test_model_cannot_add_source_labels_in_reasons():
+    data = valid_ranking()
+    data["items"][0]["reason"] += " [Source 99]"
+    sources = ranking_sources()
+    result = render_ranking(json.dumps(data), sources, build_catalog(sources))
+    assert "[Source 99]" not in result["answer"]
+
+
 def test_rejects_invented_or_incomplete_rankings():
-    for mutation in ("title", "source", "missing", "official"):
+    for mutation in ("duplicate", "unknown", "missing", "official"):
         data = valid_ranking()
-        if mutation == "title":
-            data["items"][0]["title"] = "Invented subject"
-        elif mutation == "source":
-            data["items"][0]["source"] = 99
+        if mutation == "duplicate":
+            data["items"][0]["id"] = 2
+        elif mutation == "unknown":
+            data["items"][0]["id"] = 99
         elif mutation == "missing":
             data["items"].pop()
         else:
             data["mode"] = "official"
             data["evidence"] = "The course has several units."
             data["source"] = 1
-        result = render_ranking(json.dumps(data), ranking_sources())
+        sources = ranking_sources()
+        result = render_ranking(json.dumps(data), sources, build_catalog(sources))
         assert not result["sources"] and "could not verify" in result["answer"]
-    assert not render_ranking('{"mode":"insufficient"}', ranking_sources())["sources"]
+    sources = ranking_sources()
+    assert not render_ranking('{"mode":"insufficient"}', sources, build_catalog(sources))["sources"]
 
 
 def test_ranking_pipeline_uses_structure_and_validates_response():
