@@ -22,23 +22,33 @@ def select_excerpts(text, max_excerpts=MAX_EXCERPTS, excerpt_chars=EXCERPT_CHARS
         raise ValueError("Excerpt limits must be positive.")
 
     text = text.strip()
-    count = min(max_excerpts, max(1, math.ceil(len(text) / excerpt_chars)))
-    last_start = max(0, len(text) - excerpt_chars)
-    starts = (
-        [0]
-        if count == 1
-        else [round(index * last_start / (count - 1)) for index in range(count)]
-    )
+    # Sample several distinct portions of short and medium documents too. Using
+    # the full excerpt size as the interval caused nearly identical excerpts
+    # when a document was only slightly longer than EXCERPT_CHARS.
+    sample_interval = max(1, excerpt_chars // 3)
+    count = min(max_excerpts, max(1, math.ceil(len(text) / sample_interval)))
 
     excerpts = []
-    for index, start in enumerate(starts, start=1):
-        end = min(start + excerpt_chars, len(text))
+    for index in range(count):
+        partition_start = round(index * len(text) / count)
+        partition_end = round((index + 1) * len(text) / count)
+        partition_size = partition_end - partition_start
+        window_size = min(excerpt_chars, partition_size)
+
+        if index == 0:
+            start = partition_start
+        elif index == count - 1:
+            start = partition_end - window_size
+        else:
+            start = partition_start + (partition_size - window_size) // 2
+        end = start + window_size
+
         # Move internal boundaries to a nearby whitespace so excerpts remain readable.
-        if start > 0:
+        if index > 0:
             boundary = text.find(" ", start, min(start + 120, end))
             if boundary != -1:
                 start = boundary + 1
-        if end < len(text):
+        if index < count - 1:
             boundary = text.rfind(" ", max(start, end - 120), end)
             if boundary > start:
                 end = boundary

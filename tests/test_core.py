@@ -19,6 +19,16 @@ class CorePipelineTests(unittest.TestCase):
         self.assertIn("section-4999", excerpts[-1]["text"])
         self.assertTrue(all(len(item["text"]) <= 100 for item in excerpts))
 
+    def test_near_threshold_document_uses_distinct_excerpts(self):
+        text = ("word " * 360) + "lastword"
+        excerpts = select_excerpts(text, excerpt_chars=1800)
+
+        self.assertEqual(len(excerpts), 4)
+        self.assertTrue(all(item["text"] for item in excerpts))
+        self.assertTrue(all(len(item["text"]) < 600 for item in excerpts))
+        self.assertIn("word", excerpts[0]["text"])
+        self.assertIn("lastword", excerpts[-1]["text"])
+
     def test_analysis_validates_and_aggregates_model_labels(self):
         class FakeLLM:
             def invoke(self, prompt):
@@ -32,6 +42,7 @@ class CorePipelineTests(unittest.TestCase):
         self.assertEqual(result["sentiment"], "Positive")
         self.assertEqual(result["intent"], "Information")
         self.assertEqual(result["analysed_excerpt_count"], 2)
+        self.assertEqual(result["sampled_excerpt_count"], 4)
         self.assertTrue(result["excerpts"][0]["excerpt"].startswith("A"))
 
     def test_normalises_structured_text_blocks(self):
