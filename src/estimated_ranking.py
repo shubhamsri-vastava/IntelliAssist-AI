@@ -94,13 +94,17 @@ def render_ranking(raw, sources, catalog):
                 return fallback
             # The application adds the verified citation; model reasons must
             # not introduce extra source labels.
-            reason = re.sub(r"\[Source\s+\d+\]", "", reason, flags=re.I).strip()
+            reason = re.sub(
+                r"\[\s*Source\s+\d+(?:\s*[,;]\s*(?:Source\s+)?\d+)*\s*\]",
+                "", reason, flags=re.I,
+            ).strip()
             if not reason:
                 return fallback
             entry = by_id[identifier]
             seen.add(identifier)
             used.add(entry["source"])
-            lines.append(f"{len(lines) + 1}. **{entry['label']}: {entry['title']}**"
+            title = entry["title"].rstrip(" :–—-")
+            lines.append(f"{len(lines) + 1}. **{entry['label']}: {title}**"
                          f" — {reason} [Source {entry['source']}]")
         if data["mode"] == "official":
             evidence, number = data.get("evidence", ""), data.get("source")

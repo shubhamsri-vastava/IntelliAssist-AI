@@ -101,10 +101,12 @@ def test_titles_are_taken_from_source_not_model_transcription():
 
 def test_model_cannot_add_source_labels_in_reasons():
     data = valid_ranking()
-    data["items"][0]["reason"] += " [Source 99]"
+    data["items"][0]["reason"] += " [Source 99] [Source 2, Source 3] [Source 1, 4]"
     sources = ranking_sources()
     result = render_ranking(json.dumps(data), sources, build_catalog(sources))
     assert "[Source 99]" not in result["answer"]
+    assert "[Source 2, Source 3]" not in result["answer"]
+    assert "[Source 1, 4]" not in result["answer"]
 
 
 def test_rejects_invented_or_incomplete_rankings():
