@@ -354,10 +354,11 @@ def render_sources(sources):
         )
         safe_file_name = escape(str(file_name))
 
+        source_number = source.get("source_number", index)
         st.markdown(
             f"""
             <div class="source-card">
-                <div class="source-title">📄 {index}. {safe_file_name}</div>
+                <div class="source-title">📄 {source_number}. {safe_file_name}</div>
                 <div class="source-meta">Page {page}{distance_text}</div>
             </div>
             """,

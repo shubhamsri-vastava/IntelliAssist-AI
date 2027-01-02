@@ -90,6 +90,29 @@ def delete_document(document_id):
     _get_collection().delete(where={"document_id": document_id})
 
 
+def iter_scoped_chunks(document_ids=None, batch_size=500, limit=20000):
+    """Read indexed text and provenance in bounded batches, respecting scope."""
+    if document_ids is not None:
+        document_ids = list(document_ids)
+        if not document_ids:
+            return
+    options = ({"where": {"document_id": {"$in": document_ids}}}
+               if document_ids is not None else {})
+    collection = _get_collection()
+    offset = 0
+    while offset < limit:
+        size = min(batch_size, limit - offset)
+        batch = collection.get(limit=size, offset=offset,
+                               include=["documents", "metadatas"], **options)
+        ids = batch.get("ids", [])
+        for text, metadata in zip(batch.get("documents") or [], batch.get("metadatas") or []):
+            if text and metadata:
+                yield text, metadata
+        if len(ids) < size:
+            break
+        offset += len(ids)
+
+
 def search_chunks(query, top_k=3, document_ids=None, max_distance=None):
     """
     Retrieve the most relevant document chunks.
