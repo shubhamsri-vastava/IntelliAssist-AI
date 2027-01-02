@@ -376,7 +376,7 @@ def render_footer():
             <div class="footer-copy">
                 Smart Document Intelligence Workspace<br>
                 Built with Python · Streamlit · LangChain · ChromaDB · Hugging Face · Gemini<br>
-                <span>Designed to help you understand documents faster.</span>
+                <span>Designed to help you understand documents faster. · Retrieval v2</span>
             </div>
         </div>
         """,
